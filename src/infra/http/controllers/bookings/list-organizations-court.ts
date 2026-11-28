@@ -14,6 +14,7 @@ export function listOrganizationCourtsController(app: FastifyInstance) {
 			schema: {
 				summary: 'List org courts',
 				tags: ['booking'],
+				security: [{ bearerAuth: [] }],
 				querystring: z.object({
 					page: z.string().optional(),
 					limit: z.string().optional(),
@@ -32,6 +33,8 @@ export function listOrganizationCourtsController(app: FastifyInstance) {
 							total: z.number(),
 						}),
 					}),
+					401: httpErrorSchema,
+					403: httpErrorSchema,
 					404: httpErrorSchema,
 				},
 			},

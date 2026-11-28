@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
+import { CourtImageLinkError } from '../database/prisma/repositories/prisma-court-images-repository';
 import { BadGatewayError } from './errors/bad-gateway-error';
 import { BadRequestError } from './errors/bad-request-error';
 import { ConflictError } from './errors/conflict-error';
@@ -10,6 +11,8 @@ import { UnauthorizedError } from './errors/unauthorized-error';
 type FastifyErrorHandler = FastifyInstance['errorHandler'];
 
 export const errorHandler: FastifyErrorHandler = (error, _request, reply) => {
+	if ((error as { validation?: unknown }).validation)
+		return reply.status(400).send({ message: 'Data validation error' });
 	if (error instanceof ZodError) {
 		return reply.status(400).send({
 			message: 'Data validation error',
@@ -17,6 +20,8 @@ export const errorHandler: FastifyErrorHandler = (error, _request, reply) => {
 		});
 	}
 
+	if (error instanceof CourtImageLinkError)
+		return reply.status(400).send({ message: error.message });
 	if (error instanceof BadRequestError) {
 		return reply.status(400).send({
 			message: error.message,

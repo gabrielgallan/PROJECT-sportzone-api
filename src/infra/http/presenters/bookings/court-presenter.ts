@@ -26,6 +26,7 @@ export class CourtDetailsPresenter {
 	static toHTTP(court: CourtDetails): z.infer<typeof courtDetailsSchema> {
 		return {
 			courtId: court.courtId,
+			status: court.status,
 			name: court.name,
 			description: court.description,
 			address: court.address,

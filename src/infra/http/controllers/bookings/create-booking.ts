@@ -1,10 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { ResourceNotFoundError } from '@/core/shared/errors/resource-not-found-error';
 import { makeCreateBookingUseCase } from '@/domain/booking/application/use-cases/factories/make-create-booking-use-case';
-import { NotFoundError } from '../../errors/not-found-error';
 import { httpErrorSchema } from '../../errors/types/http-error';
+import { throwBookingError } from './throw-booking-error';
 
 export function createBookingController(app: FastifyInstance) {
 	app.withTypeProvider<ZodTypeProvider>().post(
@@ -27,7 +26,10 @@ export function createBookingController(app: FastifyInstance) {
 					courtId: z.string(),
 				}),
 				response: {
-					201: z.null(),
+					201: z.object({ bookingId: z.string() }),
+					400: httpErrorSchema,
+					401: httpErrorSchema,
+					409: httpErrorSchema,
 					404: httpErrorSchema,
 				},
 			},
@@ -48,21 +50,8 @@ export function createBookingController(app: FastifyInstance) {
 				endDate,
 			});
 
-			if (result.isLeft()) {
-				// TODO: trate all errors returned
-
-				const error = result.value;
-
-				switch (error.constructor) {
-					case ResourceNotFoundError:
-						throw new NotFoundError(error.message);
-
-					default:
-						throw error;
-				}
-			}
-
-			reply.status(201).send(null);
+			if (result.isLeft()) throwBookingError(result.value);
+			reply.status(201).send({ bookingId: result.value.booking.id.toString() });
 		},
 	);
 }

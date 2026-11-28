@@ -38,6 +38,8 @@ export function listOrganizationBookingsController(app: FastifyInstance) {
 						}),
 					}),
 					400: httpErrorSchema,
+					401: httpErrorSchema,
+					403: httpErrorSchema,
 					404: httpErrorSchema,
 				},
 			},
@@ -46,7 +48,11 @@ export function listOrganizationBookingsController(app: FastifyInstance) {
 			const pagination = parsePaginationQuery(request.query);
 			const { dateFrom, dateTo, status } = request.query;
 
-			if ((dateFrom && !dateTo) || (!dateFrom && dateTo)) {
+			if (
+				(dateFrom && !dateTo) ||
+				(!dateFrom && dateTo) ||
+				(dateFrom && dateTo && dateFrom > dateTo)
+			) {
 				throw new BadRequestError('Invalid date range query');
 			}
 

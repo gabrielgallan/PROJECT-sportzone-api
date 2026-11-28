@@ -20,7 +20,7 @@ export function getCourtAvailableTimeSlotsController(app: FastifyInstance) {
 				tags: ['booking'],
 				params: z.object({
 					courtId: z.string(),
-					date: z.string(),
+					date: z.iso.date(),
 				}),
 				response: {
 					200: z.object({ timeSlots: z.array(timeSlotSchema) }),

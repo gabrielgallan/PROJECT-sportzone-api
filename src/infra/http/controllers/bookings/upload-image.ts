@@ -12,6 +12,7 @@ export function uploadImageController(app: FastifyInstance) {
 		{
 			schema: {
 				summary: 'Upload images',
+				security: [{ bearerAuth: [] }],
 				tags: ['booking'],
 				consumes: ['multipart/form-data'],
 				response: {
@@ -26,6 +27,7 @@ export function uploadImageController(app: FastifyInstance) {
 			},
 		},
 		async (request, reply) => {
+			await request.getUserId();
 			const uploadImage = makeUploadImageUseCase();
 
 			const data = await request.file();

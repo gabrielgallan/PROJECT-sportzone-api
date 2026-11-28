@@ -9,6 +9,7 @@ import { CourtDetailsPresenter } from '../../presenters/bookings/court-presenter
 
 export const courtDetailsSchema = z.object({
 	courtId: z.string(),
+	status: z.enum(['PENDING', 'ONLINE', 'PAUSED', 'IN_MAINTENANCE']),
 	name: z.string(),
 	description: z.string().nullable(),
 	address: z.string(),
