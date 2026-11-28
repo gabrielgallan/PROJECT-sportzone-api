@@ -28,7 +28,7 @@ describe('Get profile use case', () => {
 		});
 
 		expect(result.isRight()).toBe(true);
-		expect(result.value.user.email).toBe('johndoe@email.com');
+		expect(result.isRight() && result.value.user.email).toBe('johndoe@email.com');
 	});
 
 	it('should not be able to get a profile that a user does not exist', async () => {

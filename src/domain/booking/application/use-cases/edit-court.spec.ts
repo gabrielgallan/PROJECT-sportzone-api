@@ -12,8 +12,10 @@ import { CourtImage } from '../../enterprise/entities/court-image';
 import { CourtImagesList } from '../../enterprise/entities/court-images-list';
 import { CourtOpeningHour } from '../../enterprise/entities/court-opening-hour';
 import { CourtSport } from '../../enterprise/entities/court-sport';
+import { Image } from '../../enterprise/entities/image';
 import { Sport } from '../../enterprise/entities/sport';
 import { EditCourtUseCase } from './edit-court';
+import { InvalidCourtDataError } from './errors/invalid-court-data-error';
 
 let courtsRepository: InMemoryCourtsRepository;
 let courtImagesRepository: InMemoryCourtImagesRepository;
@@ -29,6 +31,10 @@ describe('Edit court use case', () => {
 		courtOpeningHoursRepository = new InMemoryCourtOpeningHoursRepository();
 		courtSportsRepository = new InMemoryCourtSportsRepository();
 		imagesRepository = new InMemoryImagesRepository();
+		for (const id of ['image-1', 'image-2', 'image-3', 'image-cover'])
+			imagesRepository.items.push(
+				Image.create({ title: id, url: 'https://example.com/image.jpg' }, new UniqueEntityID(id)),
+			);
 		sportsRepository = new InMemorySportsRepository();
 		courtsRepository = new InMemoryCourtsRepository(
 			courtImagesRepository,
@@ -49,6 +55,7 @@ describe('Edit court use case', () => {
 			courtOpeningHoursRepository,
 			sportsRepository,
 			courtSportsRepository,
+			imagesRepository,
 		);
 	});
 
@@ -330,5 +337,28 @@ describe('Edit court use case', () => {
 
 		expect(result.isLeft()).toBe(true);
 		expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+	});
+	it('rejects invalid partial updates without persisting changes', async () => {
+		await courtsRepository.create(
+			Court.create(
+				{
+					organizationId: new UniqueEntityID('org-1'),
+					name: 'Court',
+					address: 'Street',
+					latitude: -23,
+					longitude: -46,
+					pricePerHour: Cash.fromCents(5000),
+					coverImage: null,
+					images: new CourtImagesList([]),
+				},
+				new UniqueEntityID('court-1'),
+			),
+		);
+		expect((await sut.execute({ courtId: 'court-1', opensAtInMinutes: 480 })).value).toBeInstanceOf(
+			InvalidCourtDataError,
+		);
+		expect(
+			(await sut.execute({ courtId: 'court-1', imagesIds: ['missing'] })).value,
+		).toBeInstanceOf(InvalidCourtDataError);
 	});
 });

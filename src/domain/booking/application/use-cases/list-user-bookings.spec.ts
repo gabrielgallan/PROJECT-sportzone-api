@@ -26,7 +26,11 @@ describe('List user bookings use case', () => {
 		imagesRepository = new InMemoryImagesRepository();
 		courtsRepository = new InMemoryCourtsRepository(courtImagesRepository, imagesRepository);
 		customersRepository = new InMemoryCustomersRepository();
-		bookingsRepository = new InMemoryBookingsRepository(courtsRepository, customersRepository, imagesRepository);
+		bookingsRepository = new InMemoryBookingsRepository(
+			courtsRepository,
+			customersRepository,
+			imagesRepository,
+		);
 
 		sut = new ListUserBookingsUseCase(bookingsRepository);
 	});
@@ -132,18 +136,16 @@ describe('List user bookings use case', () => {
 
 		if (result.isRight()) {
 			expect(result.value.bookingsList.data).toHaveLength(2);
-			expect(result.value.bookingsList.data.map((item) => item.booking.customerId.toString())).toEqual([
-				'user-1',
-				'user-1',
-			]);
+			expect(
+				result.value.bookingsList.data.map((item) => item.booking.customerId.toString()),
+			).toEqual(['user-1', 'user-1']);
 			expect(result.value.bookingsList.data.map((item) => item.court.name)).toEqual([
 				'Court 1',
 				'Court 2',
 			]);
-			expect(result.value.bookingsList.data.map((item) => item.court.coverImage?.id.toString())).toEqual([
-				'image-1',
-				'image-2',
-			]);
+			expect(
+				result.value.bookingsList.data.map((item) => item.court.coverImage?.id.toString()),
+			).toEqual(['image-1', 'image-2']);
 			expect(result.value.bookingsList.data.map((item) => item.court.coverImage?.title)).toEqual([
 				'Court 1 cover',
 				'Court 2 cover',
@@ -237,8 +239,8 @@ describe('List user bookings use case', () => {
 		const result = await sut.execute({
 			userId: 'user-1',
 			dateRange: {
-				from: new Date('2026-06-10T00:00:00.000Z'),
-				to: new Date('2026-06-20T23:59:59.999Z'),
+				from: new Date('2026-06-12T00:00:00.000Z'),
+				to: new Date('2026-06-12T23:59:59.999Z'),
 			},
 			status: 'CONFIRMED',
 			pagination: {

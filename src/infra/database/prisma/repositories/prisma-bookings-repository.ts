@@ -1,4 +1,5 @@
 import { Prisma } from 'generated/prisma/client';
+import { Cash } from '@/core/shared/value-objects/cash';
 import type { PaginationInput } from '@/core/types/pagination';
 import type {
 	BookingCreationConstraints,
@@ -8,6 +9,10 @@ import type {
 	ListUserBookingsFilters,
 } from '@/domain/booking/application/repositories/bookings-repository';
 import type { Booking, BookingStatus } from '@/domain/booking/enterprise/entities/booking';
+import {
+	bookingDay,
+	isWithinOpeningHours,
+} from '@/domain/booking/enterprise/services/booking-schedule';
 import { PrismaBookingMapper } from '../mappers/booking/prisma-booking-mapper';
 import { PrismaBookingWithCourtMapper } from '../mappers/booking/vo/prisma-booking-with-court-mapper';
 import { PrismaOrganizationBookingMapper } from '../mappers/booking/vo/prisma-organization-booking-mapper';
@@ -32,11 +37,30 @@ export class PrismaBookingsRepository implements BookingsRepository {
 			);
 
 			if (constraints) {
+				const court = await transaction.court.findUnique({
+					where: { id: booking.courtId.toString() },
+					include: { openingHours: true },
+				});
+				if (!court || court.status !== 'ONLINE') return { status: 'COURT_UNAVAILABLE' };
+				const hours = court.openingHours.find(
+					(item) => item.weekDay === bookingDay(booking.startsAt).day(),
+				);
+				if (
+					!hours ||
+					!isWithinOpeningHours(
+						booking.startsAt,
+						booking.endsAt,
+						hours.opensAtInMinutes,
+						hours.closesAtInMinutes,
+					)
+				) {
+					return { status: 'INVALID_SCHEDULE' };
+				}
+				booking.price = Cash.fromCents(
+					court.pricePerHour * ((booking.endsAt.getTime() - booking.startsAt.getTime()) / 3600000),
+				);
 				const activeBookingWhere: Prisma.BookingWhereInput = {
-					OR: [
-						{ status: 'CONFIRMED' },
-						{ status: 'PENDING', expiresAt: { gt: constraints.now } },
-					],
+					OR: [{ status: 'CONFIRMED' }, { status: 'PENDING', expiresAt: { gt: constraints.now } }],
 				};
 
 				const [courtConflict, customerBooking] = await Promise.all([
@@ -131,7 +155,7 @@ export class PrismaBookingsRepository implements BookingsRepository {
 		const where: Prisma.BookingWhereInput = {
 			userId,
 			status,
-			createdAt: dateRange
+			startsAt: dateRange
 				? {
 						gte: dateRange.from,
 						lte: dateRange.to,
@@ -180,6 +204,18 @@ export class PrismaBookingsRepository implements BookingsRepository {
 			where: { id: booking.id.toString() },
 			data: PrismaBookingMapper.toPrisma(booking),
 		});
+	}
+
+	async saveIfStatus(booking: Booking, expectedStatus: BookingStatus) {
+		const result = await prisma.booking.updateMany({
+			where: { id: booking.id.toString(), status: expectedStatus },
+			data: {
+				status: booking.status,
+				canceledAt: booking.cancelledAt,
+				updatedAt: booking.updatedAt,
+			},
+		});
+		return result.count === 1;
 	}
 
 	private async findManyBetweenDates(

@@ -5,6 +5,8 @@ import type { BookingWithCourt } from '../../enterprise/entities/value-objects/b
 import type { OrganizationBooking } from '../../enterprise/entities/value-objects/organization-booking';
 
 export type BookingCreationResult =
+	| { status: 'COURT_UNAVAILABLE' }
+	| { status: 'INVALID_SCHEDULE' }
 	| { status: 'CREATED' }
 	| { status: 'COURT_CONFLICT' }
 	| { status: 'CUSTOMER_DAILY_LIMIT' };
@@ -53,4 +55,5 @@ export interface BookingsRepository {
 		statuses: BookingStatus[],
 	): Promise<Booking[]>;
 	save(booking: Booking): Promise<void>;
+	saveIfStatus(booking: Booking, expectedStatus: BookingStatus): Promise<boolean>;
 }

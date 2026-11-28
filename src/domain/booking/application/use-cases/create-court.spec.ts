@@ -7,8 +7,10 @@ import { InMemorySportsRepository } from 'test/unit/repositories/in-memory-sport
 import { UniqueEntityID } from '@/core/entities/unique-entity-id';
 import { ResourceNotFoundError } from '@/core/shared/errors/resource-not-found-error';
 import { CourtImage } from '../../enterprise/entities/court-image';
+import { Image } from '../../enterprise/entities/image';
 import { Sport } from '../../enterprise/entities/sport';
 import { CreateCourtUseCase } from './create-court';
+import { InvalidCourtDataError } from './errors/invalid-court-data-error';
 
 let courtsRepository: InMemoryCourtsRepository;
 let courtImagesRepository: InMemoryCourtImagesRepository;
@@ -24,6 +26,10 @@ describe('Create court use case', () => {
 		courtSportsRepository = new InMemoryCourtSportsRepository();
 		courtOpeningHoursRepository = new InMemoryCourtOpeningHoursRepository();
 		imagesRepository = new InMemoryImagesRepository();
+		for (const id of ['image-1', 'image-2', 'image-3', 'image-cover'])
+			imagesRepository.items.push(
+				Image.create({ title: id, url: 'https://example.com/image.jpg' }, new UniqueEntityID(id)),
+			);
 		sportsRepository = new InMemorySportsRepository();
 		courtsRepository = new InMemoryCourtsRepository(
 			courtImagesRepository,
@@ -42,6 +48,7 @@ describe('Create court use case', () => {
 			courtOpeningHoursRepository,
 			sportsRepository,
 			courtSportsRepository,
+			imagesRepository,
 		);
 	});
 
@@ -148,5 +155,24 @@ describe('Create court use case', () => {
 		expect(result.isLeft()).toBe(true);
 		expect(result.value).toBeInstanceOf(ResourceNotFoundError);
 		expect(courtsRepository.items).toHaveLength(0);
+	});
+	it('rejects images that were not uploaded and invalid court data', async () => {
+		const input = {
+			organizationId: 'org-1',
+			name: 'Court',
+			address: 'Street',
+			latitude: -23,
+			longitude: -46,
+			pricePerHour: 5000,
+			coverImageId: 'missing',
+			imagesIds: [],
+			opensAtInMinutes: 480,
+			closesAtInMinutes: 1320,
+			weekDays: [1],
+		};
+		expect((await sut.execute(input)).value).toBeInstanceOf(InvalidCourtDataError);
+		expect(
+			(await sut.execute({ ...input, coverImageId: 'image-1', pricePerHour: -1 })).value,
+		).toBeInstanceOf(InvalidCourtDataError);
 	});
 });

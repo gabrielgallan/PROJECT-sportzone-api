@@ -57,6 +57,7 @@ export class InMemoryCourtsRepository implements CourtsRepository {
 		});
 
 		return CourtDetails.create({
+			status: court.status,
 			courtId: court.id.toString(),
 			description: court.description ?? null,
 			address: court.address,

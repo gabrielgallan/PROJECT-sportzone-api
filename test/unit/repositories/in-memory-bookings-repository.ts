@@ -23,6 +23,7 @@ export class InMemoryBookingsRepository implements BookingsRepository {
 
 	async create(booking: Booking) {
 		this.items.push(booking);
+		return { status: 'CREATED' as const };
 	}
 
 	async findById(bookingId: string) {
@@ -45,8 +46,8 @@ export class InMemoryBookingsRepository implements BookingsRepository {
 		let coverImage: Image | undefined;
 
 		if (court.coverImage) {
-			coverImage = this.imagesRepository.items.find((image) =>
-				image.id.equals(court.coverImage.imageId),
+			coverImage = this.imagesRepository.items.find(
+				(image) => image.id.toString() === court.coverImage?.imageId.toString(),
 			);
 		}
 
@@ -81,7 +82,7 @@ export class InMemoryBookingsRepository implements BookingsRepository {
 				return true;
 			}
 
-			const bookingDate = item.createdAt;
+			const bookingDate = item.startsAt;
 
 			if (dateRange.from && bookingDate < dateRange.from) {
 				return false;
@@ -106,8 +107,8 @@ export class InMemoryBookingsRepository implements BookingsRepository {
 			let coverImage: Image | undefined;
 
 			if (court.coverImage) {
-				coverImage = this.imagesRepository.items.find((image) =>
-					image.id.equals(court.coverImage?.imageId),
+				coverImage = this.imagesRepository.items.find(
+					(image) => image.id.toString() === court.coverImage?.imageId.toString(),
 				);
 			}
 
@@ -231,6 +232,11 @@ export class InMemoryBookingsRepository implements BookingsRepository {
 
 			return isSameCustomer && matchesStatus && intersectsRange;
 		});
+	}
+
+	async saveIfStatus(booking: Booking, _expectedStatus: BookingStatus) {
+		await this.save(booking);
+		return true;
 	}
 
 	async save(booking: Booking) {

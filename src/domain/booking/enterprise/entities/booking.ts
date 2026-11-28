@@ -12,7 +12,7 @@ export interface BookingProps {
 	endsAt: Date;
 	status: BookingStatus;
 	price: Cash;
-	expiresAt: Date;
+	expiresAt: Date | null;
 	createdAt: Date;
 	updatedAt?: Date | null;
 	cancelledAt?: Date | null;
@@ -27,9 +27,14 @@ export class Booking extends Entity<BookingProps> {
 		const booking = new Booking(
 			{
 				...props,
-				status: props.status ?? 'PENDING',
+				status: props.status ?? 'CONFIRMED',
 				createdAt,
-				expiresAt: props.expiresAt ?? new Date(createdAt.getTime() + 15 * 60 * 1000),
+				expiresAt:
+					props.expiresAt !== undefined
+						? props.expiresAt
+						: props.status === 'PENDING'
+							? new Date(createdAt.getTime() + 15 * 60 * 1000)
+							: null,
 				updatedAt: props.updatedAt ?? null,
 				cancelledAt: props.cancelledAt ?? null,
 			},
@@ -79,6 +84,30 @@ export class Booking extends Entity<BookingProps> {
 
 	get cancelledAt() {
 		return this.props.cancelledAt;
+	}
+
+	isActive(now = new Date()) {
+		return (
+			this.status === 'CONFIRMED' ||
+			(this.status === 'PENDING' && !!this.expiresAt && this.expiresAt > now)
+		);
+	}
+
+	get isExpired() {
+		return this.status === 'PENDING' && (!this.expiresAt || this.expiresAt <= new Date());
+	}
+
+	cancel(now: Date) {
+		this.props.status = 'CANCELLED';
+		this.props.cancelledAt = now;
+		this.props.updatedAt = now;
+	}
+	complete(now: Date) {
+		this.props.status = 'COMPLETED';
+		this.props.updatedAt = now;
+	}
+	set price(value: Cash) {
+		this.props.price = value;
 	}
 
 	// Setters

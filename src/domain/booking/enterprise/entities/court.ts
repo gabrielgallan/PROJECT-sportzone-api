@@ -118,6 +118,11 @@ export class Court extends AggregatedRoot<CourtProps> {
 	}
 
 	// => Setters
+	set status(status: CourtStatus) {
+		this.props.status = status;
+		this.touch();
+	}
+
 	set name(name: string) {
 		this.props.name = name;
 

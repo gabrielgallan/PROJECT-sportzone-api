@@ -1,7 +1,6 @@
-import dayjs from 'dayjs';
-
 import { ResourceNotFoundError } from '@/core/shared/errors/resource-not-found-error';
 import { type Either, left, right } from '@/core/types/either';
+import { calendarDay, isWithinBookingWindow } from '../../enterprise/services/booking-schedule';
 
 import type { BookingsRepository } from '../repositories/bookings-repository';
 import type { CourtOpeningHoursRepository } from '../repositories/court-opening-hours-repository';
@@ -43,7 +42,8 @@ export class GetCourtAvaliableSlotsUseCase {
 			return left(new ResourceNotFoundError());
 		}
 
-		const selectedDate = dayjs(date).startOf('day');
+		const selectedDate = calendarDay(date);
+		if (court.status !== 'ONLINE') return right({ timeSlots: [] });
 
 		const openingHour = await this.courtOpeningHoursRepository.findByCourtIdAndWeekDay(
 			courtId,
@@ -61,7 +61,7 @@ export class GetCourtAvaliableSlotsUseCase {
 
 		const closingSlot = dayStartsAt.add(openingHour.closesAtInMinutes, 'minute');
 
-		const now = dayjs();
+		const now = new Date();
 
 		const bookings = await this.bookingsRepository.findManyByCourtIdBetweenDates(
 			courtId,
@@ -84,7 +84,7 @@ export class GetCourtAvaliableSlotsUseCase {
 
 			const hasBlockingBooking = bookings.some((booking) => {
 				const isExpiredPendingBooking =
-					booking.status === 'PENDING' && (!booking.expiresAt || booking.expiresAt <= now.toDate());
+					booking.status === 'PENDING' && (!booking.expiresAt || booking.expiresAt <= now);
 
 				if (isExpiredPendingBooking) {
 					return false;
@@ -93,7 +93,8 @@ export class GetCourtAvaliableSlotsUseCase {
 				return booking.startsAt < slotEnd.toDate() && booking.endsAt > slotStart.toDate();
 			});
 
-			const hasSlotPassed = selectedDate.isSame(now, 'day') && currentSlot.isBefore(now);
+			const hasSlotPassed =
+				!isWithinBookingWindow(slotStart.toDate(), now) || slotEnd.isAfter(closingSlot);
 
 			timeSlots.push({
 				time: slotStart.toISOString(),

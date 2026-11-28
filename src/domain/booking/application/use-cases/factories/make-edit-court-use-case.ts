@@ -8,6 +8,7 @@ export function makeEditCourtUseCase() {
 		repositories.courtOpeningHours,
 		repositories.sports,
 		repositories.courtSports,
+		repositories.images,
 	);
 
 	return editCourtUseCase;

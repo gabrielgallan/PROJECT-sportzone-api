@@ -8,15 +8,18 @@ import { CourtImagesList } from '../../enterprise/entities/court-images-list';
 import { CourtOpeningHour } from '../../enterprise/entities/court-opening-hour';
 import { CourtSport } from '../../enterprise/entities/court-sport';
 import { CourtSportsList } from '../../enterprise/entities/court-sports-list';
+import { isValidCourtData } from '../../enterprise/services/court-validation';
 import type { CourtOpeningHoursRepository } from '../repositories/court-opening-hours-repository';
 import type { CourtSportsRepository } from '../repositories/court-sports-repository';
 import type { CourtsRepository } from '../repositories/courts-repository';
+import type { ImagesRepository } from '../repositories/images-repository';
 import type { SportsRepository } from '../repositories/sports-repository';
+import { InvalidCourtDataError } from './errors/invalid-court-data-error';
 
 type CreateCourtUseCaseRequest = {
 	organizationId: string;
 	name: string;
-	description?: string;
+	description?: string | null;
 	coverImageId: string;
 	address: string;
 	latitude: number;
@@ -29,7 +32,10 @@ type CreateCourtUseCaseRequest = {
 	weekDays: number[];
 };
 
-type CreateCourtUseCaseResponse = Either<ResourceNotFoundError, { court: Court }>;
+type CreateCourtUseCaseResponse = Either<
+	ResourceNotFoundError | InvalidCourtDataError,
+	{ court: Court }
+>;
 
 export class CreateCourtUseCase {
 	constructor(
@@ -37,6 +43,7 @@ export class CreateCourtUseCase {
 		private courtOpeningHoursRepository: CourtOpeningHoursRepository,
 		private sportsRepository: SportsRepository,
 		private courtSportsRepository: CourtSportsRepository,
+		private imagesRepository: ImagesRepository,
 	) {}
 
 	async execute({
@@ -54,6 +61,21 @@ export class CreateCourtUseCase {
 		closesAtInMinutes,
 		weekDays,
 	}: CreateCourtUseCaseRequest): Promise<CreateCourtUseCaseResponse> {
+		if (!(await this.imagesRepository.areAvailableForCourt([coverImageId, ...imagesIds])))
+			return left(new InvalidCourtDataError());
+		if (
+			!isValidCourtData({
+				name,
+				address,
+				latitude,
+				longitude,
+				pricePerHour,
+				opensAtInMinutes,
+				closesAtInMinutes,
+				weekDays,
+			})
+		)
+			return left(new InvalidCourtDataError());
 		const uniqueSportIds = Array.from(new Set(sportIds));
 
 		if (uniqueSportIds.length > 0) {
