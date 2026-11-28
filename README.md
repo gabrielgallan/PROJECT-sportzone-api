@@ -40,9 +40,9 @@
 * [x] It should be able to get court availability time slots by date
 
 * [x] It should be able to create a booking
-* [ ] It should be able to cancel a booking
-* [ ] It should be able to complete a booking
-* [ ] It should be able to pay and confirm a booking
+* [x] It should be able to cancel a booking
+* [x] It should be able to complete a booking
+* [x] It should be able to confirm a booking without payment (MVP)
 * [x] It should be able to list user bookings (filters: courtName, status, createdAt)
 * [x] It should be able to get booking details
 
@@ -52,17 +52,17 @@
 
 **As Organization**
 
-* [ ] It should be able to get org details (courts count, members count)
-* [ ] It should be able to cancel a booking and refund payment
+* [x] It should be able to get org details (courts count, members count)
+* [x] It should be able to cancel a booking and refund payment
 * [x] It should be able to list organization courts
 * [x] It should be able to list organization bookings
 * [x] It should be able to create courts
 * [x] It should be able to edit courts
 
 ## TO FIX
-* [ ] Booking Subdomain errors handler
+* [x] Booking Subdomain errors handler
 * [ ] Booking Subdomain test search by location feature
-* [ ] Booking Subdomain implement edit-court use-case
+* [x] Booking Subdomain implement edit-court use-case
 
 * Implement filter on lists:
 * [ ] List courts
@@ -84,3 +84,20 @@
 * [ ] List organization bookings
     - date range
     - status
+
+
+## MVP backend — stage 01
+
+The source of truth for the delivered scope, contracts, validation and remaining UI limitations is `../mvp/plans/01-backend-essencial.md`. The filter checklist above is historical; implemented filters are defined by the current OpenAPI schemas.
+
+- New bookings are confirmed without payment. Existing pending reservations retain their expiration.
+- Customer cancellation is allowed before start; organization owner cancellation before end. Owners complete confirmed bookings after end.
+- Owners and organization members can read operational data; court/booking management is owner-only. Identity permissions remain unchanged.
+- Scheduling uses America/Sao_Paulo, one-hour slots, a 1-hour minimum advance, 90 calendar days maximum and one active booking per customer/day.
+- Court editing is partial; omitted fields are preserved. Opening-hour changes require all three fields. Pausing courts preserves reservations and their original prices.
+
+Apply migrations explicitly to the intended database using `pnpm exec prisma migrate deploy`; provision the idempotent sports catalog with `pnpm exec prisma db seed`. No application database migration is performed automatically by this change.
+
+Run `pnpm test:unit`. For HTTP/database tests, set `TEST_DATABASE_URL` to a disposable PostgreSQL database ending in `_test` and run `pnpm test:e2e`; never point it at the application database. Tests migrate that database and retain fixtures until the disposable database/container is removed.
+
+Run `pnpm export:openapi` from api and `pnpm generate:api` from web to update the frontend contract. API build uses `pnpm build`, and `pnpm start` runs the ESM output.

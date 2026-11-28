@@ -1,9 +1,10 @@
-import { defineConfig } from "tsup";
+import { defineConfig } from 'tsup';
 
 export default defineConfig({
-	entry: ["src/infra/server.ts"],
-	outDir: "dist",
+	entry: ['src/infra/server.ts'],
+	outDir: 'dist',
+	target: 'es2022',
 
-	format: ["esm"],
+	format: ['esm'],
 	clean: true,
 });

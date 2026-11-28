@@ -6,8 +6,10 @@
 	"scripts": {
 		"dev": "tsx watch src/infra/server.ts",
 		"build": "tsup",
-		"start": "node dist/server.cjs",
-		"test:unit": "vitest run --config ./vitest.config.unit.ts"
+		"start": "node dist/server.js",
+		"test:unit": "vitest run --config ./vitest.config.unit.ts",
+		"test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+		"export:openapi": "tsx scripts/export-openapi.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.4.6",
