@@ -18,6 +18,7 @@ export class PrismaCourtWithCoverMapper {
 	static toDomain(raw: PrismaCourtWithCover): CourtWithCover {
 		return CourtWithCover.create({
 			courtId: raw.id,
+			status: raw.status,
 			name: raw.name,
 			description: raw.description,
 			address: raw.address,

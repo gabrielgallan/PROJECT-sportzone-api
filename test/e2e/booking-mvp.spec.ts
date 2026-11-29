@@ -557,3 +557,57 @@ it('rolls back all court changes when linking an invalid image fails', async () 
 	);
 	expect(await prisma.courtOpeningHour.count({ where: { courtId } })).toBe(7);
 });
+
+it('returns actual status with organization courts without changing public discovery', async () => {
+	const response = await app.inject({
+		method: 'GET',
+		url: `${organizationUrl}/courts?page=1&limit=10`,
+		headers: token(ownerId),
+	});
+	expect(response.statusCode).toBe(200);
+	expect(
+		response.json().data.find((court: { courtId: string }) => court.courtId === courtId).status,
+	).toBe('ONLINE');
+});
+
+it('prevents removing or demoting the owner using common member operations', async () => {
+	const owner = await prisma.member.findUniqueOrThrow({
+		where: { organizationId_userId: { organizationId, userId: ownerId } },
+	});
+	expect(
+		(
+			await app.inject({
+				method: 'DELETE',
+				url: `${organizationUrl}/members/${owner.id}`,
+				headers: token(ownerId),
+			})
+		).statusCode,
+	).toBe(403);
+	expect(
+		(
+			await app.inject({
+				method: 'PATCH',
+				url: `${organizationUrl}/members/${owner.id}/role`,
+				headers: token(ownerId),
+				payload: { role: 'MEMBER' },
+			})
+		).statusCode,
+	).toBe(400);
+	expect((await prisma.member.findUniqueOrThrow({ where: { id: owner.id } })).role).toBe('OWNER');
+});
+
+it('prevents removing a member through a different organization', async () => {
+	const foreign = await prisma.member.create({
+		data: { userId: outsiderId, organizationId: foreignOrganizationId, role: 'OWNER' },
+	});
+	expect(
+		(
+			await app.inject({
+				method: 'DELETE',
+				url: `${organizationUrl}/members/${foreign.id}`,
+				headers: token(ownerId),
+			})
+		).statusCode,
+	).toBe(404);
+	expect(await prisma.member.findUnique({ where: { id: foreign.id } })).not.toBeNull();
+});

@@ -143,7 +143,7 @@ export class InMemoryMembersRepository implements MembersRepository {
 	}
 
 	async delete(member: Member) {
-		this.items.filter((m) => m.id.toString() !== member.id.toString());
+		this.items = this.items.filter((m) => m.id.toString() !== member.id.toString());
 
 		return;
 	}

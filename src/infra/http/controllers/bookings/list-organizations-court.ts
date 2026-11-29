@@ -26,7 +26,11 @@ export function listOrganizationCourtsController(app: FastifyInstance) {
 				}),
 				response: {
 					200: z.object({
-						data: z.array(courtWithCoverSchema),
+						data: z.array(
+							courtWithCoverSchema.extend({
+								status: z.enum(['PENDING', 'ONLINE', 'PAUSED', 'IN_MAINTENANCE']),
+							}),
+						),
 						meta: z.object({
 							page: z.number(),
 							limit: z.number(),
@@ -58,7 +62,10 @@ export function listOrganizationCourtsController(app: FastifyInstance) {
 			}
 
 			reply.status(200).send({
-				data: result.value.courtsList.data.map(CourtWithCoverPresenter.toHTTP),
+				data: result.value.courtsList.data.map((court) => ({
+					...CourtWithCoverPresenter.toHTTP(court),
+					status: court.status,
+				})),
 				meta: result.value.courtsList.meta,
 			});
 		},

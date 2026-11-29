@@ -109,6 +109,7 @@ export class InMemoryCourtsRepository implements CourtsRepository {
 
 			return CourtWithCover.create({
 				courtId: court.id.toString(),
+				status: court.status,
 				name: court.name,
 				description: court.description ?? null,
 				address: court.address,
@@ -152,6 +153,7 @@ export class InMemoryCourtsRepository implements CourtsRepository {
 
 			return CourtWithCover.create({
 				courtId: court.id.toString(),
+				status: court.status,
 				name: court.name,
 				description: court.description ?? null,
 				address: court.address,
@@ -202,6 +204,7 @@ export class InMemoryCourtsRepository implements CourtsRepository {
 
 			return CourtWithCover.create({
 				courtId: court.id.toString(),
+				status: court.status,
 				name: court.name,
 				description: court.description ?? null,
 				address: court.address,

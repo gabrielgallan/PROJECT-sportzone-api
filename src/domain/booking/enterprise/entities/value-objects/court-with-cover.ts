@@ -1,9 +1,11 @@
 import { ValueObject } from '@/core/entities/value-object';
+import type { CourtStatus } from '../court';
 import type { Image } from '../image';
 import type { Sport } from '../sport';
 
 interface CourtWithCoverProps {
 	courtId: string;
+	status: CourtStatus;
 	name: string;
 	description: string | null;
 	coverImage: Image | null;
@@ -16,6 +18,10 @@ interface CourtWithCoverProps {
 export class CourtWithCover extends ValueObject<CourtWithCoverProps> {
 	get courtId() {
 		return this.props.courtId;
+	}
+
+	get status() {
+		return this.props.status;
 	}
 
 	get name() {

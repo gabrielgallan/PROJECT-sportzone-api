@@ -233,6 +233,7 @@ describe('List organization courts use case', () => {
 			expect(result.value.courtsList.data).toHaveLength(1);
 			expect(result.value.courtsList.data[0].courtId).toBe('court-1');
 			expect(result.value.courtsList.data[0].name).toBe('Central Soccer Court');
+			expect(result.value.courtsList.data[0].status).toBe('ONLINE');
 			expect(result.value.courtsList.meta).toEqual({
 				page: 1,
 				limit: 10,
