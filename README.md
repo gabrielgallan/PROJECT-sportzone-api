@@ -1,103 +1,74 @@
-# Features
+# Sportzone — API MVP
 
-## Identity
+API TypeScript/Fastify com Prisma/PostgreSQL, DDD e Clean Architecture. Fonte do escopo: `../mvp/plans/README.md` e planos 01–04. Os READMEs descrevem a implementação; não substituem as evidências de execução registradas nos planos.
 
-* [x] It should be able to register a new account
-* [x] It should be able to authenticate with email and password
-* [x] It should be able to authenticate with GitHub
-* [x] It should be able to authenticate with Google
-* [x] It should be able to request a password recovery code
-* [x] It should be able to reset a password using a recovery code
-* [x] It should be able to get the authenticated user profile
-* [ ] It should be able to update profile
-* [x] It should be able to create an organization
-* [x] It should be able to list user organizations (pagination)
-* [x] It should be able to list pending invitations (pagination)
-* [x] It should be able to accept an invitation
-* [x] It should be able to decline an invitation
+## Executar
 
-**As Owner**
+Requer Node.js 22.12+, pnpm e PostgreSQL. Nesta pasta:
 
-* [x] It should be able to invite a new member
-* [x] It should be able to list organization members (pagination)
-* [x] It should be able to update a member role
-* [x] It should be able to transfer organization ownership
-* [x] It should be able to update a organization profile
-* [x] It should be able to remove a member from the organization
+1. Executar `pnpm install` e copiar `.env.example` para `.env`.
+2. Configurar banco, chaves JWT e provedores descritos abaixo. Nunca versionar `.env` ou chaves reais.
+3. Gerar o cliente Prisma: `pnpm exec prisma generate`.
+4. Conferir o destino de `DATABASE_URL` e aplicar explicitamente `pnpm exec prisma migrate deploy`.
+5. Provisionar o catálogo idempotente: `pnpm exec prisma db seed`.
+6. Executar `pnpm dev`; para produção, `pnpm build` e `pnpm start`.
 
-## Notifications
+Porta padrão: 3000. Documentação em `/reference`; OpenAPI em `/reference/openapi.json`. Não há execução automática de migrations no startup. Migrations preservam reservas e dados legados; as adições do plano 01 devem ser aplicadas no ambiente de destino antes de usar a nova API.
 
-* [x] It should be able to list user notifications (pagination)
-* [x] It should be able to mark a notification as read
-* [x] It should be able to mark all notifications as read
+## Ambiente e provedores
 
-## Core
+| Variável | Uso |
+| --- | --- |
+| `DATABASE_URL` | Conexão PostgreSQL; confirmar banco antes de migrations/seed. |
+| `PORT`, `NODE_ENV` | Opcionais; defaults 3000 e development. |
+| `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY` | Par RSA, PEM completo codificado em base64. Manter chaves fora do Git. |
+| `WEB_URL` | Origem da web, por exemplo `http://localhost:5173`; usada em links de convite e recuperação. |
+| `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `GITHUB_OAUTH_CLIENT_REDIRECT_URI` | Credenciais GitHub; callback local `/api/auth/github` na origem da web. |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_CLIENT_REDIRECT_URI` | Credenciais Google; callback local `/api/auth/google` na origem da web. |
+| `RESEND_API_KEY` | Envio de recuperação de senha e convites. |
+| `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_CLOUD_NAME` | Upload de imagens/avatar pela infraestrutura existente. |
 
-**As Customer**
+O schema atual exige as variáveis de provedores no ambiente; exemplos vazios precisam ser preenchidos antes de utilizar seus fluxos. Usar IDs/callbacks coerentes com a configuração da web e com o cadastro dos provedores. Segredos pertencem somente à API.
 
-* [x] It should be able to search courts (filters: name, address)
-* [x] It should be able to search nearby courts
-* [x] It should be able to get court availability time slots by date
+Para gerar as chaves JWT localmente, usar um par RSA de 2048 bits (privada PKCS8 e pública SPKI), converter cada PEM completo para base64 e preencher `.env`. Por exemplo, com Node:
 
-* [x] It should be able to create a booking
-* [x] It should be able to cancel a booking
-* [x] It should be able to complete a booking
-* [x] It should be able to confirm a booking without payment (MVP)
-* [x] It should be able to list user bookings (filters: courtName, status, createdAt)
-* [x] It should be able to get booking details
+```js
+const { generateKeyPairSync } = require('node:crypto')
+const { writeFileSync } = require('node:fs')
+const pair = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+})
+writeFileSync('jwt-private.base64', Buffer.from(pair.privateKey).toString('base64'))
+writeFileSync('jwt-public.base64', Buffer.from(pair.publicKey).toString('base64'))
+```
 
-* [x] It should be able to get court details
-* [x] It should be able to list court reviews
-* [x] It should be able to review a court
+Os dois arquivos contêm chaves locais: não os versionar e removê-los após configurar o ambiente. O remetente atual de e-mail é fixo, `onboarding@resend.dev`: conferir sua autorização e os destinatários permitidos no ambiente Resend antes de depender da entrega. Convites abrem `/settings`; o usuário entra na conta destinatária e abre Invitations pelo envelope. Não existe rota `/invite` nem aceite automático.
 
-**As Organization**
+## Funcionalidades e regras entregues
 
-* [x] It should be able to get org details (courts count, members count)
-* [x] It should be able to cancel a booking and refund payment
-* [x] It should be able to list organization courts
-* [x] It should be able to list organization bookings
-* [x] It should be able to create courts
-* [x] It should be able to edit courts
+- Cadastro, login por senha/Google/GitHub, perfil de consulta e recuperação de senha. Edição completa de perfil não faz parte do MVP.
+- Criação/listagem de organizações, convites/aceite/recusa, membros, remoção e transferência. Apenas owner gerencia membros; não é possível removê-lo ou rebaixá-lo pelo endpoint comum. A UI não cria novos papéis Billing.
+- Descoberta por nome/endereço/esporte e proximidade, detalhes, disponibilidade e avaliações.
+- Quadras da organização: filtros por nome/status, paginação, contagens globais, edição parcial e publicação/pausa/manutenção. Campos omitidos são preservados; mudanças de funcionamento enviam dias, abertura e fechamento juntos.
+- Reservas novas `CONFIRMED`, sem gateway, pagamento, taxas ou reembolso. `PENDING` legados preservam expiração. Preço histórico não muda ao editar a quadra.
+- Customer consulta somente suas reservas e cancela antes do início. Owner consulta reservas da organização, cancela antes do término e conclui `CONFIRMED` após o término. Estados finais e conflitos são protegidos pela API.
+- Datas em ISO, referência `America/Sao_Paulo`, slots de uma hora, antecedência mínima de uma hora/máxima de 90 dias corridos de calendário e uma reserva ativa por customer/dia. Concorrência protegida transacionalmente.
+- Histórico do customer e reservas da organização filtram por status/período agendado; não há filtro por nome da quadra. Membros filtram por nome/e-mail, sem filtro por papel.
+- Owner e membros existentes leem dados operacionais conforme o vínculo; escrita de quadras/reservas é exclusiva do owner. Resumo operacional por período/quadra e notificações existentes de consulta/leitura, sem analytics financeiro.
 
-## TO FIX
-* [x] Booking Subdomain errors handler
-* [ ] Booking Subdomain test search by location feature
-* [x] Booking Subdomain implement edit-court use-case
+## Verificação otimizada
 
-* Implement filter on lists:
-* [ ] List courts
-    - sports
+- Tipos: `pnpm exec tsc --noEmit`; build: `pnpm build`.
+- Testes curtos da etapa 04: `pnpm exec vitest run --config vitest.config.unit.ts src/domain/notifications/application/use-cases/list-notifications.spec.ts src/domain/notifications/application/use-cases/read-all-notifications.spec.ts src/domain/identity/application/use-cases/request-password-recover.spec.ts src/domain/identity/application/use-cases/reset-password.spec.ts`.
+- Links e templates: `pnpm exec tsx scripts/check-email-links.ts`. Usa a configuração local e captura o envio em memória, sem requests, banco ou e-mail externo.
+- Biome apenas nos arquivos alterados; `git diff --check`. Não reformatar o repositório inteiro.
 
-* [ ] List user bookings
-    - status
-    - date range
+A suíte completa continua disponível em `pnpm test:unit`. Integração: definir `TEST_DATABASE_URL` para banco descartável terminado em `_test` e executar `pnpm test:e2e`; esse comando aplica migrations no destino de testes. Nunca apontar para banco habitual. Não é exigido repetir essa suíte no fechamento quando as evidências anteriores continuarem aplicáveis.
 
-* [ ] List organization courts
-    - name
-    - status
+Regenerar contratos somente quando necessário: `pnpm export:openapi` aqui e `pnpm generate:api` em `../web`. A etapa 04 não altera endpoints, DTOs, schema de banco ou cliente gerado.
 
-* [ ] List organization members
-    - name
-    - email
-    - role
+## Evidências e limites
 
-* [ ] List organization bookings
-    - date range
-    - status
-
-
-## MVP backend � stage 01
-
-The source of truth for the delivered scope, contracts, validation and remaining UI limitations is `../mvp/plans/01-backend-essencial.md`. The filter checklist above is historical; implemented filters are defined by the current OpenAPI schemas.
-
-- New bookings are confirmed without payment. Existing pending reservations retain their expiration.
-- Customer cancellation is allowed before start; organization owner cancellation before end. Owners complete confirmed bookings after end.
-- Owners and organization members can read operational data; court/booking management is owner-only. Identity permissions remain unchanged.
-- Scheduling uses America/Sao_Paulo, one-hour slots, a 1-hour minimum advance, 90 calendar days maximum and one active booking per customer/day.
-- Court editing is partial; omitted fields are preserved. Opening-hour changes require all three fields. Pausing courts preserves reservations and their original prices.
-
-Apply migrations explicitly to the intended database using `pnpm exec prisma migrate deploy`; provision the idempotent sports catalog with `pnpm exec prisma db seed`. No application database migration is performed automatically by this change.
-
-Run `pnpm test:unit`. For HTTP/database tests, set `TEST_DATABASE_URL` to a disposable PostgreSQL database ending in `_test` and run `pnpm test:e2e`; never point it at the application database. Tests migrate that database and retain fixtures until the disposable database/container is removed.
-
-Run `pnpm export:openapi` from api and `pnpm generate:api` from web to update the frontend contract. API build uses `pnpm build`, and `pnpm start` runs the ESM output.
+Etapas anteriores registraram 126 testes unitários, 18 de integração, 30 verificações HTTP e fluxo real em desktop/mobile. Isso é evidência anterior, não uma nova execução nesta etapa. Upload real foi validado no plano 03; entrega externa de e-mail e login OAuth não foram revalidados no fechamento. Settings/Support parciais estão documentados no README da web. Não há implantação ou migração automática no ambiente habitual.

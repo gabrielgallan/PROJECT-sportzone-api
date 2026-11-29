@@ -11,9 +11,10 @@ export class ResendEmailSender implements EmailSender {
 	private resend: Resend = new Resend(env.RESEND_API_KEY);
 
 	async sendRecoveryCode(to: string, code: string) {
-		const recoverUrl = `${env.WEB_URL}/auth/reset-password?code=${code}`;
+		const recoverUrl = new URL('/auth/reset-password', env.WEB_URL);
+		recoverUrl.searchParams.set('code', code);
 
-		const { subject, text, html } = recoveryCodeEmail(recoverUrl);
+		const { subject, text, html } = recoveryCodeEmail(recoverUrl.href);
 
 		const { error } = await this.resend.emails.send({
 			from: `"Sportzone" <onboarding@resend.dev>`,
@@ -29,7 +30,7 @@ export class ResendEmailSender implements EmailSender {
 	}
 
 	async sendInvite(to: string, invite: Invite, organization: Organization) {
-		const inviteUrl = `${env.WEB_URL}/invite?id=${invite.id.toString()}`;
+		const inviteUrl = new URL('/settings', env.WEB_URL).href;
 
 		const { subject, text, html } = organizationInviteEmail(invite, organization, inviteUrl);
 
