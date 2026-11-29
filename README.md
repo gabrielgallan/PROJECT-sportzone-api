@@ -17,32 +17,6 @@ Porta padrão: 3000. Documentação em `/reference`; OpenAPI em `/reference/open
 
 ## Ambiente e provedores
 
-### Dados locais para preview da UI
-
-Execute `pnpm seed:preview` na pasta `api`. O script preserva o usuário
-`6b1cf96f-b97c-490b-9b93-3a2d8b96d532` (login, senha e avatar) e cria duas
-organizações sob sua propriedade: Arena Aurora e Clube Horizonte. Inclui 48
-usuários fictícios sem senha, 16 quadras com nomes distintos, membros, horários,
-avaliações e reservas entre 40 dias atrás e 20 dias à frente.
-
-As fotos de `../images/sports`, `../images/avatar` e `../images/org-avatars`
-são convertidas para WebP em `../web/public/seed-preview`, sem upload externo.
-Mantenha o frontend rodando para servir as imagens. As URLs usam `WEB_URL`
-(padrão `http://localhost:5173`); `PREVIEW_ASSET_ORIGIN` substitui essa origem.
-`PREVIEW_OWNER_ID` permite usar outro usuário existente.
-
-As versões WebP estão versionadas no repositório web. Sem a pasta original
-`../images`, o seed reutiliza esses arquivos, com os dois repositórios lado a lado.
-
-IDs estáveis impedem duplicação nas reexecuções. Para **substituir todas as
-organizações atualmente pertencentes ao usuário e seus dados associados**,
-execute `pnpm seed:preview --reset`. Essa opção salva um backup JSON das organizações,
-quadras, imagens, horários, membros, convites, reservas e avaliações em
-`node_modules/.cache/preview-backups` antes da substituição transacional.
-Não exclui usuários nem muda suas credenciais. Sem `--reset`, registros existentes
-são preservados. Não envia e-mails. O seed normal (`pnpm exec prisma db seed`)
-continua restrito ao catálogo de esportes.
-
 | Variável | Uso |
 | --- | --- |
 | `DATABASE_URL` | Conexão PostgreSQL; confirmar banco antes de migrations/seed. |
