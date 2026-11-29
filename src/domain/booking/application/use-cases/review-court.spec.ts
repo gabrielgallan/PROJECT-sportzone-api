@@ -1,6 +1,7 @@
 import { InMemoryCourtImagesRepository } from 'test/unit/repositories/in-memory-court-images-repository';
 import { InMemoryReviewsRepository } from 'test/unit/repositories/in-memory-court-reviews-repository';
 import { InMemoryCourtsRepository } from 'test/unit/repositories/in-memory-courts-repository';
+import { InMemoryCustomersRepository } from 'test/unit/repositories/in-memory-customers-repository';
 import { InMemoryImagesRepository } from 'test/unit/repositories/in-memory-images-repository';
 import { UniqueEntityID } from '@/core/entities/unique-entity-id';
 import { ResourceNotFoundError } from '@/core/shared/errors/resource-not-found-error';
@@ -21,7 +22,7 @@ describe('Review court use case', () => {
 		courtImagesRepository = new InMemoryCourtImagesRepository();
 		imagesRepository = new InMemoryImagesRepository();
 		courtsRepository = new InMemoryCourtsRepository(courtImagesRepository, imagesRepository);
-		reviewsRepository = new InMemoryReviewsRepository();
+		reviewsRepository = new InMemoryReviewsRepository(new InMemoryCustomersRepository());
 
 		sut = new ReviewCourtUseCase(courtsRepository, reviewsRepository);
 	});

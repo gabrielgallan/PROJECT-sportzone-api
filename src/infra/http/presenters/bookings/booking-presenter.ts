@@ -10,6 +10,9 @@ export const bookingWithCourtSchema = z.object({
 		status: z.enum(['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED']),
 		price: z.number(),
 		createdAt: z.date(),
+		expiresAt: z.date().nullable(),
+		isExpired: z.boolean(),
+		cancelledAt: z.date().nullable(),
 	}),
 	court: z.object({
 		id: z.string(),
@@ -27,6 +30,9 @@ export const organizationBookingSchema = z.object({
 		status: z.enum(['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED']),
 		price: z.number(),
 		createdAt: z.date(),
+		expiresAt: z.date().nullable(),
+		isExpired: z.boolean(),
+		cancelledAt: z.date().nullable(),
 	}),
 	court: z.object({
 		id: z.string(),
@@ -48,6 +54,9 @@ export class BookingWithCourtPresenter {
 				status: booking.status,
 				price: booking.price.toCents(),
 				createdAt: booking.createdAt,
+				expiresAt: booking.expiresAt,
+				isExpired: booking.isExpired,
+				cancelledAt: booking.cancelledAt ?? null,
 			},
 			court: {
 				id: court.id,
@@ -73,6 +82,9 @@ export class OrganizationBookingPresenter {
 				status: booking.status,
 				price: booking.price.toCents(),
 				createdAt: booking.createdAt,
+				expiresAt: booking.expiresAt,
+				isExpired: booking.isExpired,
+				cancelledAt: booking.cancelledAt ?? null,
 			},
 			court: {
 				id: court.id,

@@ -1,34 +1,23 @@
-import 'dotenv/config'
+import 'dotenv/config';
+import { execFileSync } from 'node:child_process';
+import { generateKeyPairSync } from 'node:crypto';
 
-import { PrismaClient } from '@prisma/client'
-import { randomUUID } from 'crypto'
-import { execSync } from 'child_process'
-
-const prisma = new PrismaClient()
-
-function generateUniqueDatabaseURL(schemaId: string) {
-    if (!process.env.DATABASE_URL) {
-        throw new Error('Provide a DATABASE_URL environment variable')
-    }
-
-    const url = new URL(process.env.DATABASE_URL)
-
-    url.searchParams.set('schema', schemaId)
-
-    return url.toString()
+const databaseUrl = process.env.TEST_DATABASE_URL;
+if (!databaseUrl || !new URL(databaseUrl).pathname.endsWith('_test')) {
+	throw new Error(
+		'TEST_DATABASE_URL must explicitly target a disposable database ending in _test.',
+	);
 }
-
-const schemaId = randomUUID()
-
-beforeAll(async () => {
-    const databaseURL = generateUniqueDatabaseURL(schemaId)
-
-    process.env.DATABASE_URL = databaseURL
-
-    execSync('pnpm prisma migrate deploy')
-})
-
-afterAll(async () => {
-    await prisma.$executeRawUnsafe(`DROP SCHEMA IF EXISTS "${schemaId}" CASCADE`)
-    await prisma.$disconnect()
-})
+process.env.DATABASE_URL = databaseUrl;
+process.env.NODE_ENV = 'test';
+const keys = generateKeyPairSync('rsa', {
+	modulusLength: 2048,
+	privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+	publicKeyEncoding: { type: 'spki', format: 'pem' },
+});
+process.env.JWT_PRIVATE_KEY = Buffer.from(keys.privateKey).toString('base64');
+process.env.JWT_PUBLIC_KEY = Buffer.from(keys.publicKey).toString('base64');
+execFileSync(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], {
+	stdio: 'pipe',
+	env: process.env,
+});

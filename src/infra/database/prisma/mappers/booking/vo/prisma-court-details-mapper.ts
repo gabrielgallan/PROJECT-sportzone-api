@@ -5,6 +5,7 @@ import { PrismaImageMapper } from '../prisma-image-mapper';
 type PrismaCourtDetails = Prisma.CourtGetPayload<{
 	include: {
 		images: true;
+		coverImage: true;
 	};
 }>;
 
@@ -12,6 +13,7 @@ export class PrismaCourtDetailsMapper {
 	static toDomain(raw: PrismaCourtDetails): CourtDetails {
 		return CourtDetails.create({
 			courtId: raw.id,
+			status: raw.status,
 			name: raw.name,
 			description: raw.description,
 			address: raw.address,
@@ -20,7 +22,14 @@ export class PrismaCourtDetailsMapper {
 			pricePerHour: raw.pricePerHour,
 			rating: raw.rating.toNumber(),
 			reviewsCount: raw.reviewsCount,
-			images: raw.images.map(PrismaImageMapper.toDomain),
+			images: [
+				...new Map(
+					[...raw.images, ...(raw.coverImage ? [raw.coverImage] : [])].map((image) => [
+						image.id,
+						image,
+					]),
+				).values(),
+			].map(PrismaImageMapper.toDomain),
 		});
 	}
 }

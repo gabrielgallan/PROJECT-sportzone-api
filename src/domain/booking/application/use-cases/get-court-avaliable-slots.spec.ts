@@ -83,7 +83,7 @@ describe('Get available time slots by date use case', () => {
 	});
 
 	it('should return an empty array when there is no opening hour for the selected weekday', async () => {
-		await courtsRepository.create(makeCourt({}, new UniqueEntityID('court-1')));
+		await courtsRepository.create(makeCourt({ status: 'ONLINE' }, new UniqueEntityID('court-1')));
 
 		const result = await sut.execute({
 			courtId: 'court-1',
@@ -98,7 +98,7 @@ describe('Get available time slots by date use case', () => {
 	});
 
 	it('should return all 1-hour slots as available when there are no bookings', async () => {
-		await courtsRepository.create(makeCourt({}, new UniqueEntityID('court-1')));
+		await courtsRepository.create(makeCourt({ status: 'ONLINE' }, new UniqueEntityID('court-1')));
 		await courtOpeningHoursRepository.createMany([
 			CourtOpeningHour.create({
 				courtId: 'court-1',
@@ -126,7 +126,7 @@ describe('Get available time slots by date use case', () => {
 	});
 
 	it('should block slots for pending and confirmed bookings only', async () => {
-		await courtsRepository.create(makeCourt({}, new UniqueEntityID('court-1')));
+		await courtsRepository.create(makeCourt({ status: 'ONLINE' }, new UniqueEntityID('court-1')));
 		await courtOpeningHoursRepository.createMany([
 			CourtOpeningHour.create({
 				courtId: 'court-1',
@@ -187,7 +187,7 @@ describe('Get available time slots by date use case', () => {
 	});
 
 	it('should mark overlapping bookings as unavailable across multiple slots', async () => {
-		await courtsRepository.create(makeCourt({}, new UniqueEntityID('court-1')));
+		await courtsRepository.create(makeCourt({ status: 'ONLINE' }, new UniqueEntityID('court-1')));
 		await courtOpeningHoursRepository.createMany([
 			CourtOpeningHour.create({
 				courtId: 'court-1',
@@ -222,10 +222,10 @@ describe('Get available time slots by date use case', () => {
 		}
 	});
 
-	it('should mark past slots as unavailable only on the current day', async () => {
+	it('should enforce one hour advance on the current day', async () => {
 		vi.setSystemTime(new Date('2026-06-15T13:30:00.000Z'));
 
-		await courtsRepository.create(makeCourt({}, new UniqueEntityID('court-1')));
+		await courtsRepository.create(makeCourt({ status: 'ONLINE' }, new UniqueEntityID('court-1')));
 		await courtOpeningHoursRepository.createMany([
 			CourtOpeningHour.create({
 				courtId: 'court-1',
@@ -247,7 +247,7 @@ describe('Get available time slots by date use case', () => {
 				false,
 				false,
 				false,
-				true,
+				false,
 			]);
 		}
 	});

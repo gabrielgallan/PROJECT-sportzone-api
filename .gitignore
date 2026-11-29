@@ -16,3 +16,7 @@ package-lock.json
 yarn.lock
 pnpm-lock.yaml
 /generated/prisma
+
+# Local JWT key generation described in README
+/jwt-private.base64
+/jwt-public.base64

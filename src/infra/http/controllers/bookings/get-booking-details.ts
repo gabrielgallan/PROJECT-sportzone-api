@@ -29,12 +29,15 @@ export function getBookingDetailsController(app: FastifyInstance) {
 		{
 			schema: {
 				summary: 'Get booking details',
+				security: [{ bearerAuth: [] }],
 				tags: ['booking'],
 				params: z.object({
 					bookingId: z.string(),
 				}),
 				response: {
 					200: z.object({ booking: bookingWithCourtSchema }),
+					401: httpErrorSchema,
+					403: httpErrorSchema,
 					404: httpErrorSchema,
 				},
 			},
@@ -46,6 +49,7 @@ export function getBookingDetailsController(app: FastifyInstance) {
 
 			const result = await getBooking.execute({
 				bookingId,
+				userId: await request.getUserId(),
 			});
 
 			if (result.isLeft()) {

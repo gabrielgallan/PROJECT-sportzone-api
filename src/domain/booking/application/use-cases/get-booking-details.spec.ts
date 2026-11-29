@@ -77,9 +77,7 @@ describe('Get booking details use case', () => {
 			),
 		);
 
-		const result = await sut.execute({
-			bookingId: 'booking-1',
-		});
+		const result = await sut.execute({ userId: 'user-1', bookingId: 'booking-1' });
 
 		expect(result.isRight()).toBe(true);
 
@@ -91,16 +89,12 @@ describe('Get booking details use case', () => {
 			expect(result.value.booking.court.address).toBe('Street 1');
 			expect(result.value.booking.court.coverImage?.id.toString()).toBe('image-1');
 			expect(result.value.booking.court.coverImage?.title).toBe('Court cover');
-			expect(result.value.booking.court.coverImage?.url).toBe(
-				'https://example.com/cover.jpg',
-			);
+			expect(result.value.booking.court.coverImage?.url).toBe('https://example.com/cover.jpg');
 		}
 	});
 
 	it('should not be able to get details from a non-existing booking', async () => {
-		const result = await sut.execute({
-			bookingId: 'non-existing-booking-id',
-		});
+		const result = await sut.execute({ userId: 'user-1', bookingId: 'non-existing-booking-id' });
 
 		expect(result.isLeft()).toBe(true);
 		expect(result.value).toBeInstanceOf(ResourceNotFoundError);

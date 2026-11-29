@@ -14,34 +14,46 @@ export function listOrganizationCourtsController(app: FastifyInstance) {
 			schema: {
 				summary: 'List org courts',
 				tags: ['booking'],
+				security: [{ bearerAuth: [] }],
 				querystring: z.object({
 					page: z.string().optional(),
 					limit: z.string().optional(),
+					name: z.string().optional(),
+					status: z.enum(['IN_MAINTENANCE', 'PAUSED', 'PENDING', 'ONLINE']).optional(),
 				}),
 				params: z.object({
 					organizationSlug: z.string(),
 				}),
 				response: {
 					200: z.object({
-						data: z.array(courtWithCoverSchema),
+						data: z.array(
+							courtWithCoverSchema.extend({
+								status: z.enum(['PENDING', 'ONLINE', 'PAUSED', 'IN_MAINTENANCE']),
+							}),
+						),
 						meta: z.object({
 							page: z.number(),
 							limit: z.number(),
 							total: z.number(),
 						}),
 					}),
+					401: httpErrorSchema,
+					403: httpErrorSchema,
 					404: httpErrorSchema,
 				},
 			},
 		},
 		async (request, reply) => {
 			const pagination = parsePaginationQuery(request.query);
+			const { name, status } = request.query;
 			const organization = await request.getOrganizationBySlug();
 
 			const listOrgCourts = makeListOrganizationCourtsUseCase();
 
 			const result = await listOrgCourts.execute({
 				organizationId: organization.id,
+				name,
+				status,
 				pagination,
 			});
 
@@ -50,7 +62,10 @@ export function listOrganizationCourtsController(app: FastifyInstance) {
 			}
 
 			reply.status(200).send({
-				data: result.value.courtsList.data.map(CourtWithCoverPresenter.toHTTP),
+				data: result.value.courtsList.data.map((court) => ({
+					...CourtWithCoverPresenter.toHTTP(court),
+					status: court.status,
+				})),
 				meta: result.value.courtsList.meta,
 			});
 		},

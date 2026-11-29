@@ -5,6 +5,7 @@ import type { BookingsRepository } from '../repositories/bookings-repository';
 
 interface GetBookingDetailsUseCaseRequest {
 	bookingId: string;
+	userId: string;
 }
 
 type GetBookingDetailsUseCaseResponse = Either<
@@ -19,10 +20,11 @@ export class GetBookingDetailsUseCase {
 
 	async execute({
 		bookingId,
+		userId,
 	}: GetBookingDetailsUseCaseRequest): Promise<GetBookingDetailsUseCaseResponse> {
 		const booking = await this.bookingsRepository.findByIdWithCourt(bookingId);
 
-		if (!booking) {
+		if (!booking || booking.booking.customerId.toString() !== userId) {
 			return left(new ResourceNotFoundError());
 		}
 

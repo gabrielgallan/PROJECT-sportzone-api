@@ -14,6 +14,10 @@ export class CourtWithCoverPresenter {
 			coverUrl: court.coverImage ? court.coverImage.url : null,
 			pricePerHour: court.pricePerHour,
 			rating: court.rating,
+			sports: court.sports.map((sport) => ({
+				name: sport.name,
+				slug: sport.slug.value,
+			})),
 		};
 	}
 }
@@ -22,6 +26,7 @@ export class CourtDetailsPresenter {
 	static toHTTP(court: CourtDetails): z.infer<typeof courtDetailsSchema> {
 		return {
 			courtId: court.courtId,
+			status: court.status,
 			name: court.name,
 			description: court.description,
 			address: court.address,

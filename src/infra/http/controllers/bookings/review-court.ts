@@ -23,6 +23,8 @@ export function reviewCourtController(app: FastifyInstance) {
 				}),
 				response: {
 					201: z.null(),
+					401: httpErrorSchema,
+					403: httpErrorSchema,
 					404: httpErrorSchema,
 				},
 			},

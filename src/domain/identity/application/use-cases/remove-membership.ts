@@ -46,8 +46,12 @@ export class RemoveMembershipUseCase {
 
 		const member = await this.membersRepository.findById(memberId);
 
-		if (!member) {
+		if (!member || member.organizationId.toString() !== organization.id.toString()) {
 			return left(new ResourceNotFoundError());
+		}
+
+		if (member.role === 'OWNER' || member.userId.equals(organization.ownerId)) {
+			return left(new InsufficientPermissionsError());
 		}
 
 		await this.membersRepository.delete(member);

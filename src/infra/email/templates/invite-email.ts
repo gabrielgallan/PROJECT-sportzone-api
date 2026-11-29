@@ -6,7 +6,7 @@ export const organizationInviteEmail = (invite: Invite, org: Organization, invit
 		subject: `Invitation to join ${org.name}`,
 		text: `You've been invited to join ${org.name} as ${invite.role}.
 
-Accept your invitation by visiting the link below:
+Sign in and open Invitations (the envelope button) to accept or decline your invitation:
 
 ${inviteUrl}
 
@@ -22,6 +22,8 @@ If you were not expecting this invitation, you can safely ignore this email.`,
       <strong>${org.name}</strong> as <strong>${invite.role}</strong>.
     </p>
 
+    <p style="color:#3f3f46; line-height:1.5; text-align:left;">Sign in and open Invitations using the envelope button to accept or decline.</p>
+
     <div style="margin:32px 0;">
       <a href="${inviteUrl}" style="
         background-color:#18181b;
@@ -32,7 +34,7 @@ If you were not expecting this invitation, you can safely ignore this email.`,
         font-weight:600;
         display:inline-block;
       ">
-        Accept Invitation
+        View Invitations
       </a>
     </div>
 

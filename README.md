@@ -1,65 +1,57 @@
-# Features
+# Sportzone API
 
-## Identity
+Backend for Sportzone, a sports court booking platform. Provides authentication, organization and member management, court availability, reservations, and reviews.
 
-* [x] It should be able to register a new account
-* [x] It should be able to authenticate with email and password
-* [x] It should be able to authenticate with GitHub
-* [x] It should be able to authenticate with Google
-* [x] It should be able to request a password recovery code
-* [x] It should be able to reset a password using a recovery code
-* [x] It should be able to get the authenticated user profile
-* [ ] It should be able to update profile
-* [x] It should be able to create an organization
-* [x] It should be able to list user organizations (pagination)
-* [x] It should be able to list pending invitations (pagination)
-* [x] It should be able to accept an invitation
-* [x] It should be able to decline an invitation
+# Technologies
 
-**As Owner**
+Built with Node.js, TypeScript, and Fastify, using Prisma for database access, Vitest for automated testing and Swagger for API documentation
 
-* [x] It should be able to invite a new member
-* [x] It should be able to list organization members (pagination)
-* [x] It should be able to update a member role
-* [x] It should be able to transfer organization ownership
-* [x] It should be able to update a organization profile
-* [x] It should be able to remove a member from the organization
+<p>
+  <img src="https://devicons.io/devicons/icons/nodejs-icon.svg" width="25" align="middle"/>
+  &nbsp;&nbsp;
+  <img src="https://devicons.io/devicons/icons/typescript-icon.svg" width="25" align="middle"/>
+  &nbsp;&nbsp;
+  <img src="https://devicons.io/devicons/icons/fastify-icon.svg" width="25" align="middle"/>
+  &nbsp;&nbsp;
+  <img src="https://devicons.io/devicons/icons/prisma.svg" width="25" align="middle"/>
+  &nbsp;&nbsp;
+   <img src="https://devicons.io/devicons/icons/vitest.svg" width="25" align="middle"/>
+  &nbsp;&nbsp;
+</p>
 
-## Notifications
+# Getting started
 
-* [x] It should be able to list user notifications (pagination)
-* [x] It should be able to mark a notification as read
-* [x] It should be able to mark all notifications as read
+```bash
+# 1. Clone the repository
+git clone https://github.com/gabrielgallan/PROJECT-sportzone-api
 
-## Core
+# 2. Install dependencies
+pnpm i
 
-**As Customer**
+# 3. Create docker container with the services
+docker compose up -d
 
-* [x] It should be able to search courts (filters: name, address)
-* [x] It should be able to search nearby courts
-* [x] It should be able to get court availability time slots by date
+# 4. Create and configure .env based on .env.example
 
-* [x] It should be able to create a booking
-* [ ] It should be able to cancel a booking
-* [ ] It should be able to complete a booking
-* [ ] It should be able to pay and confirm a booking
-* [x] It should be able to list user bookings (filters: courtName, status, createdAt)
-* [x] It should be able to get booking details
+# 5. Run prisma migrations
+pnpm prisma migrate deploy
 
-* [x] It should be able to get court details
-* [x] It should be able to list court reviews
-* [x] It should be able to review a court
+# 6. Start server
+pnpm dev
+```
 
-**As Organization**
+## Running tests
 
-* [ ] It should be able to get org details (courts count, members count)
-* [ ] It should be able to cancel a booking and refund payment
-* [x] It should be able to list organization courts
-* [x] It should be able to list organization bookings
-* [x] It should be able to create courts
-* [x] It should be able to edit courts
+```bash
+# To run unit tests
+pnpm test:unit
 
-## TO FIX
-* Booking Subdomain errors handler
+# To run e2e
+pnpm test:e2e
+```
 
-* [ ] Search by location
+# Application Preview
+
+The API is documented with Swagger and accessible at `/reference`.
+
+The web frontend is available at [Sportzone Web](https://github.com/gabrielgallan/PROJECT-sportzone-web).

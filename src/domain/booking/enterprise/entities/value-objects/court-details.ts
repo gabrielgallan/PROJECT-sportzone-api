@@ -1,61 +1,67 @@
-import { ValueObject } from '@/core/entities/value-object'
-import type { Image } from '../image'
+import { ValueObject } from '@/core/entities/value-object';
+import type { CourtStatus } from '../court';
+import type { Image } from '../image';
 
 interface CourtDetailsProps {
-  courtId: string
-  name: string
-  description: string | null
-  address: string
-  latitude: number
-  longitude: number
-  images: Image[]
-  pricePerHour: number
-  rating: number
-  reviewsCount: number
+	courtId: string;
+	status: CourtStatus;
+	name: string;
+	description: string | null;
+	address: string;
+	latitude: number;
+	longitude: number;
+	images: Image[];
+	pricePerHour: number;
+	rating: number;
+	reviewsCount: number;
 }
 
 export class CourtDetails extends ValueObject<CourtDetailsProps> {
-  get courtId() {
-    return this.props.courtId
-  }
+	get status() {
+		return this.props.status;
+	}
 
-  get name() {
-    return this.props.name
-  }
+	get courtId() {
+		return this.props.courtId;
+	}
 
-  get description() {
-    return this.props.description
-  }
+	get name() {
+		return this.props.name;
+	}
 
-  get address() {
-    return this.props.address
-  }
+	get description() {
+		return this.props.description;
+	}
 
-  get latitude() {
-    return this.props.latitude
-  }
+	get address() {
+		return this.props.address;
+	}
 
-  get longitude() {
-    return this.props.longitude
-  }
+	get latitude() {
+		return this.props.latitude;
+	}
 
-  get images() {
-    return this.props.images
-  }
+	get longitude() {
+		return this.props.longitude;
+	}
 
-  get pricePerHour() {
-    return this.props.pricePerHour
-  }
+	get images() {
+		return this.props.images;
+	}
 
-  get rating() {
-    return this.props.rating
-  }
+	get pricePerHour() {
+		return this.props.pricePerHour;
+	}
 
-  get reviewsCount() {
-    return this.props.reviewsCount
-  }
+	get rating() {
+		return this.props.rating;
+	}
 
-  static create(props: CourtDetailsProps) {
-    return new CourtDetails(props)
-  }
+	get reviewsCount() {
+		return this.props.reviewsCount;
+	}
+
+	static create(props: CourtDetailsProps) {
+		return new CourtDetails(props);
+	}
 }

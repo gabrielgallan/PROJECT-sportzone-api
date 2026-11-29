@@ -132,4 +132,24 @@ describe('Update membership role use case', () => {
 		expect(result.value).toBeInstanceOf(InvalidMembershipRoleError);
 		expect(membersRepository.items[0].role).toBe('MEMBER');
 	});
+	it('preserves the owner role when the common role endpoint targets the owner', async () => {
+		const owner = await makeUser({}, new UniqueEntityID('owner'));
+		await usersRepository.create(owner);
+		const org = await makeOrganization(
+			{ ownerId: owner.id, slug: Slug.createFromText('arena') },
+			new UniqueEntityID('arena'),
+		);
+		await organizationsRepository.create(org);
+		const member = await makeMember({ userId: owner.id, organizationId: org.id, role: 'OWNER' });
+		await membersRepository.create(member);
+		const result = await sut.execute({
+			userId: owner.id.toString(),
+			organizationSlug: 'arena',
+			memberId: member.id.toString(),
+			role: 'MEMBER',
+		});
+		expect(result.isLeft()).toBe(true);
+		expect(result.value).toBeInstanceOf(InvalidMembershipRoleError);
+		expect(member.role).toBe('OWNER');
+	});
 });

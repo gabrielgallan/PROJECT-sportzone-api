@@ -58,6 +58,10 @@ export class UpdateMembershipRoleUseCase {
 			return left(new ResourceNotFoundError());
 		}
 
+		if (member.role === 'OWNER' || member.userId.equals(organization.ownerId)) {
+			return left(new InvalidMembershipRoleError());
+		}
+
 		member.role = role;
 
 		await this.membersRepository.save(member);

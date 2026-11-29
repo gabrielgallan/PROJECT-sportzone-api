@@ -1,20 +1,23 @@
 import type { FastifyInstance } from 'fastify';
 import fastifyPlugin from 'fastify-plugin';
-import { services } from '../database';
+import { organizationAccess, services } from '../database';
+import { throwBookingError } from '../http/controllers/bookings/throw-booking-error';
 import { BadRequestError } from '../http/errors/bad-request-error';
 import { NotFoundError } from '../http/errors/not-found-error';
+import { UnauthorizedError } from '../http/errors/unauthorized-error';
 import { GithubOAuthProvider } from './providers/github-oauth-provider';
 import { GoogleOAuthProvider } from './providers/google-oauth-provider';
 
 const authPlugin = fastifyPlugin(async (app: FastifyInstance) => {
-	app.addHook('preHandler', async (request, reply) => {
+	app.addHook('preHandler', async (request, _reply) => {
 		request.getUserId = async () => {
 			try {
 				const { sub } = await request.jwtVerify<{ sub: string }>();
 
+				if (!sub) throw new UnauthorizedError();
 				return sub;
 			} catch {
-				return reply.status(401).send({ message: 'Invalid auth token' });
+				throw new UnauthorizedError('Invalid auth token');
 			}
 		};
 	});
@@ -27,6 +30,8 @@ const authPlugin = fastifyPlugin(async (app: FastifyInstance) => {
 				throw new BadRequestError('Organization slug is missing');
 			}
 
+			const access = await organizationAccess.verify(await request.getUserId(), organizationSlug);
+			if (access.isLeft()) throwBookingError(access.value);
 			const organization = await services.prisma.organization.findUnique({
 				where: {
 					slug: organizationSlug,
@@ -34,7 +39,7 @@ const authPlugin = fastifyPlugin(async (app: FastifyInstance) => {
 			});
 
 			if (!organization) {
-				throw new NotFoundError('Organization not found')
+				throw new NotFoundError('Organization not found');
 			}
 
 			return organization;

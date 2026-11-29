@@ -3,13 +3,17 @@ import { ResourceNotFoundError } from '@/core/shared/errors/resource-not-found-e
 import { Cash } from '@/core/shared/value-objects/cash';
 import { type Either, left, right } from '@/core/types/either';
 import { Booking } from '../../enterprise/entities/booking';
+import {
+	bookingDay,
+	isWithinBookingWindow,
+	isWithinOpeningHours,
+} from '../../enterprise/services/booking-schedule';
 import type { BookingsRepository } from '../repositories/bookings-repository';
 import type { CourtOpeningHoursRepository } from '../repositories/court-opening-hours-repository';
 import type { CourtsRepository } from '../repositories/courts-repository';
 import type { CustomersRepository } from '../repositories/customers-repository';
 import { CourtAlreadyReservedError } from './errors/court-already-reserved';
 import { CourtUnavailableError } from './errors/court-unavailable-error';
-import { CustomerBookingConflictError } from './errors/customer-booking-conflict-error';
 import { CustomerBookingLimitError } from './errors/customer-booking-limit-error';
 import { InvalidBookingDatetimeError } from './errors/invalid-booking-datetime-error';
 
@@ -25,8 +29,7 @@ type CreateBookingError =
 	| CourtUnavailableError
 	| InvalidBookingDatetimeError
 	| CustomerBookingLimitError
-	| CourtAlreadyReservedError
-	| CustomerBookingConflictError;
+	| CourtAlreadyReservedError;
 
 type CreateBookingUseCaseResponse = Either<CreateBookingError, { booking: Booking }>;
 
@@ -62,13 +65,7 @@ export class CreateBookingUseCase {
 
 		const now = new Date();
 
-		const minStartDate = new Date(now.getTime() + 60 * 60 * 1000);
-		const maxStartDate = new Date(now);
-
-		maxStartDate.setDate(maxStartDate.getDate() + 90);
-
-		// Validate if the booking is within the allowed advance period.
-		if (startDate < minStartDate || startDate > maxStartDate) {
+		if (!isWithinBookingWindow(startDate, now)) {
 			return left(
 				new InvalidBookingDatetimeError(
 					'Booking must start at least 1 hour and no more than 90 days in advance.',
@@ -78,38 +75,29 @@ export class CreateBookingUseCase {
 
 		const openingHour = await this.courtOpeningHoursRepository.findByCourtIdAndWeekDay(
 			courtId,
-			startDate.getDay(),
+			bookingDay(startDate).day(),
 		);
 
 		// Validate if the court has opening hours for the selected day.
 		if (!openingHour) {
 			return left(
-				new InvalidBookingDatetimeError(
-					'The selected court is closed on the requested day.',
-				),
+				new InvalidBookingDatetimeError('The selected court is closed on the requested day.'),
 			);
 		}
 
-		const dayStartsAt = new Date(
-			startDate.getFullYear(),
-			startDate.getMonth(),
-			startDate.getDate(),
-		);
-
-		const dayEndsAt = new Date(dayStartsAt);
-		dayEndsAt.setDate(dayEndsAt.getDate() + 1);
-
-		const courtOpensAt = new Date(dayStartsAt);
-		courtOpensAt.setMinutes(openingHour.opensAtInMinutes);
-
-		const courtClosesAt = new Date(dayStartsAt);
-		courtClosesAt.setMinutes(openingHour.closesAtInMinutes);
-
-		// Validate if the booking is inside the court opening hours.
-		if (startDate < courtOpensAt || endDate > courtClosesAt) {
+		const dayStartsAt = bookingDay(startDate).toDate();
+		const dayEndsAt = bookingDay(startDate).add(1, 'day').toDate();
+		if (
+			!isWithinOpeningHours(
+				startDate,
+				endDate,
+				openingHour.opensAtInMinutes,
+				openingHour.closesAtInMinutes,
+			)
+		) {
 			return left(
 				new InvalidBookingDatetimeError(
-					'Booking must be within the selected court opening hours.',
+					'Booking must use full available hourly slots within opening hours.',
 				),
 			);
 		}
@@ -131,21 +119,8 @@ export class CreateBookingUseCase {
 			),
 		]);
 
-		// Keep only confirmed bookings or pending bookings that have not expired yet.
-		const validCourtBookings = courtBookings.filter((booking) => {
-			return (
-				booking.status === 'CONFIRMED' ||
-				(booking.status === 'PENDING' && booking.expiresAt && booking.expiresAt > now)
-			);
-		});
-
-		// Keep only confirmed bookings or pending bookings that have not expired yet.
-		const validCustomerBookings = customerBookings.filter((booking) => {
-			return (
-				booking.status === 'CONFIRMED' ||
-				(booking.status === 'PENDING' && booking.expiresAt && booking.expiresAt > now)
-			);
-		});
+		const validCourtBookings = courtBookings.filter((booking) => booking.isActive(now));
+		const validCustomerBookings = customerBookings.filter((booking) => booking.isActive(now));
 
 		// Validate if the user already has a booking for today.
 		if (validCustomerBookings.length > 0) {
@@ -165,15 +140,6 @@ export class CreateBookingUseCase {
 			return left(new CourtAlreadyReservedError());
 		}
 
-		// Validate if the user already has a booking in the requested time range.
-		if (
-			validCustomerBookings.some((booking) => {
-				return booking.startsAt < endDate && booking.endsAt > startDate;
-			})
-		) {
-			return left(new CustomerBookingConflictError());
-		}
-
 		const durationInHours = (endDate.getTime() - startDate.getTime()) / (60 * 60 * 1000);
 
 		const booking = Booking.create({
@@ -183,7 +149,8 @@ export class CreateBookingUseCase {
 			endsAt: endDate,
 			price: Cash.fromCents(durationInHours * court.pricePerHour.toCents()),
 			createdAt: now,
-			expiresAt: new Date(now.getTime() + 15 * 60 * 1000),
+			status: 'CONFIRMED',
+			expiresAt: null,
 		});
 
 		const creationResult = await this.bookingsRepository.create(booking, {
@@ -192,6 +159,9 @@ export class CreateBookingUseCase {
 			now,
 		});
 
+		if (creationResult?.status === 'COURT_UNAVAILABLE') return left(new CourtUnavailableError());
+		if (creationResult?.status === 'INVALID_SCHEDULE')
+			return left(new InvalidBookingDatetimeError());
 		if (creationResult?.status === 'COURT_CONFLICT') {
 			return left(new CourtAlreadyReservedError());
 		}
